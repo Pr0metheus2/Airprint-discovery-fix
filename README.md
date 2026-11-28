@@ -1,6 +1,6 @@
 # Samsung M2875ND AirPrint discovery fix for iOS
 
-Restore AirPrint discovery on iOS (tested on an iPhone 17 Pro, iOS 26.5.1) for a wired
+This guide restores AirPrint discovery on iOS (tested on an iPhone 17 Pro, iOS 26.5.1) for a wired
 Samsung M2875ND (also other Samsung printers) by publishing a valid
 AirPrint announcement from an existing Linux host. DietPi was used for the
 tested setup. Discovery and actual
