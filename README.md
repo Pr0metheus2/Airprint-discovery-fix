@@ -17,8 +17,8 @@ printer and toggling mDNS/AirPrint did not repair it.
 Avahi on DietPi now publishes a separate valid announcement. The iPhone sends
 jobs directly to the Samsung; DietPi only provides discovery.
 
-Android also failed to discover the original printer. Android behavior after
-this workaround has not yet been tested.
+Android also failed to discover the original printer. Android discovery and
+printing were tested and confirmed working after this fix.
 
 ## Tested setup
 
