@@ -1,0 +1,423 @@
+Samsung M2875ND AirPrint discovery fix
+====================================
+Date: 2026-11-28
+
+RESULT
+------
+After configuring Avahi on the existing DietPi/Pi-hole machine, the user
+confirmed that the printer now appears on the iPhone.
+User subsequently confirmed successful printing from the iPhone: "Print done, perfect!"
+Android discovery and printing after this fix have not yet been checked.
+
+DIETPI / LINUX: COMPLETE SETUP FROM SCRATCH
+=========================================
+This is the final setup that successfully printed from the iPhone.
+It is already installed and working. Use this procedure to restore it after
+reinstalling DietPi, or to reproduce the configuration. No need to run it
+again on the working system.
+
+1. OPEN THE DIETPI TERMINAL
+--------------------------
+On your Windows PC, open PowerShell or an SSH client such as PuTTY.
+Connect to DietPi at 192.168.2.250. For the root account, use:
+
+ssh root@192.168.2.250
+
+Enter your DietPi root password when asked. If SSH asks about an unknown
+host key, verify its fingerprint against the device before accepting it.
+If you normally use a different account, connect with that account and run
+"sudo -i" to open a root shell.
+
+ALL commands below run inside the LINUX/DIETPI SSH session as ROOT,
+not in the local Windows PowerShell terminal.
+
+2. INSTALL AVAHI USING DIETPI-SOFTWARE
+------------------------------------
+In the DietPi terminal, run:
+
+dietpi-software
+
+Select Avahi-Daemon from the software list, confirm the selection, choose
+Install, and let installation finish. Exit DietPi-Software back to the shell.
+If Avahi-Daemon is already installed, skip this step.
+
+3. CREATE THE PRINTER ADVERTISEMENT FILE
+--------------------------------------
+Copy and paste this ENTIRE block into the DietPi terminal, including the
+final EOF line. It creates the directory and writes the complete XML file.
+The EOF line must be on its own line with no indentation.
+
+mkdir -p /etc/avahi/services
+cat > /etc/avahi/services/samsung-airprint.service <<'EOF'
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name>Samsung M2875ND AirPrint</name>
+  <service protocol="ipv4">
+    <type>_ipp._tcp</type>
+    <subtype>_universal._sub._ipp._tcp</subtype>
+    <host-name>SEC84251901E391.local</host-name>
+    <port>631</port>
+    <txt-record>txtvers=1</txt-record>
+    <txt-record>qtotal=1</txt-record>
+    <txt-record>rp=ipp/print</txt-record>
+    <txt-record>ty=Samsung M2875ND</txt-record>
+    <txt-record>product=(Samsung M267x 287x Series)</txt-record>
+    <txt-record>pdl=image/urf,application/PCLm</txt-record>
+    <txt-record>URF=W8,RS600,IS1,CP1,IFU0,PQ4,OB10,DM1,V1.2</txt-record>
+    <txt-record>Color=F</txt-record>
+    <txt-record>Duplex=T</txt-record>
+    <txt-record>Copies=T</txt-record>
+  </service>
+</service-group>
+EOF
+
+This is the final correct hostname: SEC84251901E391.local
+Do not substitute samsung-airprint.local: that alias did not resolve during
+our tests and caused the iPhone to show "printing" without printing paper.
+No entry in /etc/avahi/hosts is needed for this final configuration.
+
+4. ENABLE AVAHI AT BOOT AND LOAD THE CONFIGURATION
+-------------------------------------------------
+Run these three commands in the DietPi terminal:
+
+systemctl enable --now avahi-daemon
+systemctl restart avahi-daemon
+systemctl is-active avahi-daemon
+
+The last command must print:
+active
+
+If it does not, inspect the errors with:
+
+systemctl status avahi-daemon --no-pager
+journalctl -u avahi-daemon -n 50 --no-pager
+
+5. CHECK THE PRINTER SETTINGS
+----------------------------
+Open http://192.168.2.5/ and keep BOTH AirPrint and mDNS enabled.
+The printer supplies its hostname and actual printing service. DietPi
+supplies a valid, separate AirPrint discovery announcement.
+Keep the printer at 192.168.2.5 using its fixed IP or a DHCP reservation.
+Pi-hole DNS settings do not need to change.
+
+6. PRINT FROM THE IPHONE
+-----------------------
+Cancel any previously stuck print job in Print Center. Toggle iPhone Wi-Fi
+off and on if the printer list is stale.
+Open a document or photo, choose Share -> Print -> Select Printer, then
+select:
+
+Samsung M2875ND AirPrint
+
+Print one page. This exact setup was confirmed to print successfully.
+DietPi must remain powered on for this corrected discovery announcement.
+It does not process or relay the actual print documents.
+
+7. IF RESTORING ON A DIFFERENT NETWORK OR PRINTER
+------------------------------------------------
+The supplied XML is specific to this Samsung printer and its verified
+capabilities. If the printer hostname changes, update the <host-name> line
+in /etc/avahi/services/samsung-airprint.service and restart avahi-daemon.
+Do not change the URF capabilities for a different printer without checking
+what that printer supports.
+
+8. OPTIONAL: REMOVE THIS WORKAROUND
+-----------------------------------
+To remove ONLY the printer announcement, run on DietPi as root:
+
+rm -f /etc/avahi/services/samsung-airprint.service
+systemctl restart avahi-daemon
+
+Leave Avahi installed if other services use it. If you added the original
+unused alias, you may also manually remove this exact line from
+/etc/avahi/hosts:
+192.168.2.5 samsung-airprint.local
+
+END OF DIETPI SETUP PROCEDURE
+============================
+The sections below preserve the diagnosis and troubleshooting history.
+
+PRINTING FOLLOW-UP: HOSTNAME CORRECTION SUCCESSFUL
+-----------------------------------------------
+After discovery started working, iPhone displayed "printing" but no paper
+came out. The hostname correction below was then applied, and the user
+confirmed successful printing from the iPhone.
+
+The printer reported ready, accepting jobs, queued-job-count=0, and no
+active errors. An IPP Get-Jobs request returned no jobs at the time checked.
+
+Further multicast tests showed:
+- DietPi announces the service target as samsung-airprint.local.
+- No A-record response for samsung-airprint.local was observed in direct
+  or multicast checks, despite the intended /etc/avahi/hosts entry.
+- The printer itself correctly resolves SEC84251901E391.local to 192.168.2.5.
+
+Successful correction applied in the DietPi terminal as root:
+
+sed -i 's/samsung-airprint[.]local/SEC84251901E391.local/g' /etc/avahi/services/samsung-airprint.service
+systemctl restart avahi-daemon
+
+The final working service XML contains:
+  <host-name>SEC84251901E391.local</host-name>
+
+Keep mDNS and AirPrint ENABLED on the printer. The printer supplies its
+original hostname mapping, and DietPi supplies the corrected service TXT.
+The custom samsung-airprint.local hosts mapping is no longer needed by
+this service after the correction.
+
+On iPhone, cancel the old stuck job in Print Center, toggle Wi-Fi off/on,
+select Samsung M2875ND AirPrint again, and try a fresh one-page print.
+
+Status: user confirmed successful printing after this hostname correction.
+The service XML farther below includes the final working hostname. The
+custom alias and hosts-file entry are retained as troubleshooting history.
+
+NETWORK AND DEVICES
+-------------------
+Printer: Samsung M2875ND, connected by Ethernet
+Printer web interface: http://192.168.2.5/
+Printer IP: 192.168.2.5
+Printer hostname: SEC84251901E391.local.
+Printer MAC: 84:25:19:01:E3:91
+Installed main firmware: V3.00.01.38, JAN-04-2017
+User confirmed this is the latest firmware available for the printer.
+Network firmware: 31.03.60_0.1_13-11-18
+
+Router: Ubiquiti UDM-Pro, https://192.168.2.1/
+iPhone: iPhone 17 Pro, connected by Wi-Fi
+iPhone IP: 192.168.2.171
+iPhone subnet mask: 255.255.255.0
+Diagnostic Windows PC IP: 192.168.2.59
+Existing DietPi/Pi-hole host: 192.168.2.250
+
+The iPhone and printer are on the same IPv4 subnet. Safari on the iPhone
+could open the printer's web interface even when printer discovery failed.
+An inter-VLAN mDNS proxy is not required for these two addresses on this subnet.
+
+ORIGINAL SYMPTOMS
+----------------
+- iPhone displayed "No AirPrint Printers Found".
+- Android tablet also did not discover the printer.
+- AirPrint was enabled in the printer's web interface.
+- mDNS was enabled on UDP port 5353.
+- The printer was reachable from the Windows PC.
+- TCP port 631 (IPP) and TCP port 9100 were open.
+- IPP Get-Printer-Attributes requests succeeded with status 0x0000.
+- Printer reported idle/ready, no state reasons, and accepting jobs.
+
+DIAGNOSIS
+---------
+The printer answered both ordinary IPP DNS-SD discovery and the AirPrint
+subtype _universal._sub._ipp._tcp.local.
+
+However, its original AirPrint TXT record was malformed. Repeated captures
+showed an 827-byte record with unexpected binary data after normal fields,
+including after PaperCustom=T. Parsing the final TXT item ran 14 bytes
+beyond the record's declared boundary.
+
+The defect was observed in both direct replies and multicast replies from
+the printer, so it was not merely an artifact of one query method.
+
+The original printer advertisement included:
+  rp=ipp/print
+  image/urf in the pdl list
+  URF=W8,RS600,IS1,CP1,IFU0,PQ4,OB10,DM1,V1.2
+  Color=F
+  Duplex=T
+  Copies=T
+
+The strongest explanation is that the malformed discovery advertisement
+prevented iOS from accepting the printer. The printer appeared on the iPhone
+after DietPi published a separate valid advertisement. This strongly supports
+that diagnosis, though it is not a controlled exclusion of every network factor.
+
+Related HP Community technical report (different Samsung model, same class
+of malformed TXT advertisement and newer-iOS discovery failure):
+https://h30434.www3.hp.com/t5/Printers-Knowledge-Base/AirPrint-not-working-on-iOS-with-Samsung-M283X-printers/ta-p/9494385
+
+CHECKS AND CHANGES THAT DID NOT RESOLVE DISCOVERY
+-----------------------------------------------
+- Printer power restart: malformed advertisement persisted.
+- mDNS switched off and on from printer panel: defect persisted.
+- AirPrint switched off and on in web settings: defect persisted.
+- Enabling UniFi Multicast to Unicast: iPhone still found no printer.
+  User subsequently said they would disable it again; final state was not
+  independently checked.
+
+During the AirPrint toggle, the printer temporarily stopped advertising
+the AirPrint subtype and image/urf. Once AirPrint was enabled again, those
+capabilities returned, but the malformed TXT record also returned.
+
+The printer's service name was changed during troubleshooting from
+Samsung M267x 287x Series (SEC84251901E391) to Samsung_M2875ND.
+The Avahi workaround uses a separate service name (see below).
+
+UNIFI SETTINGS REVIEWED IN USER SCREENSHOTS
+-----------------------------------------
+Multicast Filtering: Off
+Multicast Suppression: Off
+Multicast to Unicast: initially unchecked; temporary enable test failed
+Proxy ARP: Off
+Client Device Isolation: Off
+Security: WPA2/WPA3
+PMF: Optional
+DNS Assistance: Off
+Band Steering: On
+BSS Transition: On
+Auto 802.11 DTIM Period: On
+
+No obvious discovery blocker was visible in the supplied screenshots.
+The UDM-Pro management APIs returned HTTP 401 without authentication;
+no authenticated router configuration was inspected or changed by the assistant.
+
+PRINTER ADMINISTRATION
+----------------------
+SyncThru Web Service is Samsung's printer management interface.
+User successfully logged in using the documented defaults:
+  ID: admin
+  Password: sec00000 (lowercase sec followed by five zeros)
+
+Printer settings become editable after login.
+AirPrint and mDNS are separate settings. Keep AirPrint enabled: it enables
+the printer's Apple raster printing capability, not just discovery.
+
+AirPrint settings link:
+http://192.168.2.5/sws/index.html?link=/sws/app/settings/network/AirPrint/AirPrint.html
+
+Default-login documentation:
+https://support.hp.com/ph-en/document/c05591673
+
+WORKING DIETPI CONFIGURATION
+---------------------------
+The COMPLETE commands, including creation of the XML file, are in the
+"DIETPI / LINUX: COMPLETE SETUP FROM SCRATCH" section near the top.
+
+Final working configuration:
+  DietPi/Pi-hole: 192.168.2.250
+  Software: Avahi-Daemon, installed through DietPi-Software
+  File: /etc/avahi/services/samsung-airprint.service
+  Published name: Samsung M2875ND AirPrint
+  Target hostname: SEC84251901E391.local
+  Target IPv4: 192.168.2.5
+  IPP port: 631
+  IPP path: ipp/print
+
+The original samsung-airprint.local alias in /etc/avahi/hosts did not
+resolve in tests and is not used by the final working configuration.
+Do not recreate that alias as part of a fresh installation.
+
+VERIFICATION AFTER AVAHI CONFIGURATION
+-------------------------------------
+The Windows diagnostic PC received a multicast reply from 192.168.2.250:
+
+PTR:
+  _universal._sub._ipp._tcp.local
+  -> Samsung M2875ND AirPrint._ipp._tcp.local
+
+SRV:
+  Samsung M2875ND AirPrint._ipp._tcp.local
+  -> samsung-airprint.local, port 631
+
+TXT:
+  Length-valid record containing all 11 configured TXT fields.
+  No malformed trailing bytes were present in this corrected TXT record.
+
+User then confirmed: "I see printer on my iPhone now."
+
+Final practical test:
+  User confirmed successful printing from the iPhone after the hostname
+  correction documented near the top of this file.
+  Android discovery/printing remains unverified.
+
+OPERATION, COST, AND MAINTENANCE
+------------------------------
+- Avahi is free; no subscription is required.
+- Existing always-on DietPi hardware is reused.
+- Additional CPU/RAM and electricity demand should be negligible; not measured.
+- Pi-hole DNS configuration was not changed by the supplied commands.
+- Avahi is enabled to start automatically after reboot.
+- Keep DietPi running for discovery of this corrected service.
+- Keep the printer at 192.168.2.5, using a fixed address or DHCP reservation.
+  The final service relies on the printer publishing SEC84251901E391.local.
+  The custom /etc/avahi/hosts alias is no longer used by the corrected service.
+- Keep AirPrint enabled on the printer.
+- No CUPS server or printer driver was installed as part of this workaround.
+- The assistant did not obtain an SSH session; the user applied the DietPi
+  commands themselves. Initial SSH inspection stopped at host-key verification.
+
+Useful diagnostics on DietPi:
+  systemctl status avahi-daemon --no-pager
+  journalctl -u avahi-daemon -n 50 --no-pager
+
+TO REMOVE THIS WORKAROUND
+-------------------------
+Remove only /etc/avahi/services/samsung-airprint.service, remove the exact
+mapping "192.168.2.5 samsung-airprint.local" from /etc/avahi/hosts, then run:
+  systemctl restart avahi-daemon
+
+Leave Avahi installed/running if other services depend on it.
+
+REFERENCES
+----------
+DietPi Avahi documentation:
+https://dietpi.com/docs/software/advanced_networking/
+
+Avahi static service configuration:
+https://github.com/avahi/avahi/blob/master/man/avahi.service.5.xml.in
+
+Ubiquiti mDNS documentation:
+https://help.ui.com/hc/en-us/articles/12648701398807-UniFi-Gateway-Multicast-DNS-mDNS-Proxy
+
+Ubiquiti multicast/Wi-Fi documentation:
+https://help.ui.com/hc/en-us/articles/27384925962647-Managing-Broadcast-Traffic-with-UniFi
+
+
+CODEX HANDOFF: GITHUB REPOSITORY TASK (PENDING)
+==============================================
+User request: move this TXT file into C:\MEGA\GitHub\Airprint_discovery_fix,
+create a new GitHub repository/project, and put all information there.
+The printer fix itself is COMPLETE: iPhone discovery and printing work.
+
+Current authoritative TXT source:
+C:\Users\BiLLY\Downloads\M2875ND_V3.00.01.38\AirPrint_fix.txt
+
+Target folder:
+C:\MEGA\GitHub\Airprint_discovery_fix
+The target existed and was empty when checked. No move, Git initialization,
+commit, remote creation, or publication has yet been completed.
+
+This session could write only within the Downloads workspace, so user plans
+to start/resume Codex with the target folder as the working directory.
+
+Continue by reading this full TXT, inspecting applicable AGENTS.md files,
+and completing the original repository task. Preserve the source until its
+copy at the destination is verified; then complete the requested move if
+permissions allow. Do not lose any troubleshooting information.
+
+Suggested repository contents:
+- AirPrint_fix.txt: full setup instructions and diagnostic history.
+- README.md: clear problem/solution, DietPi steps, confirmed result.
+- samsung-airprint.service: final working XML extracted from this TXT.
+- Optional install script: preserve existing configuration, install this
+  service, enable/restart Avahi; avoid changing Pi-hole or unrelated services.
+
+Final working service target is SEC84251901E391.local, NOT the nonresolving
+samsung-airprint.local alias. Keep printer mDNS and AirPrint enabled.
+
+Git executable available:
+C:\Program Files\Git\cmd\git.exe
+Global Git author configured: Pr0metheus.
+GitHub CLI (gh) was not found in PATH or its standard Program Files path.
+No GitHub credentials were read or printed.
+GitHub plugin was discovered as available but NOT connected; a connection
+suggestion was presented. Re-check actual connection state before relying
+on it. A user-provided connection or usable authenticated CLI is needed to
+create the remote repository. Repository name: Airprint_discovery_fix.
+
+Privacy: assistant stated it would default to a PRIVATE repository because
+this file contains local network details. User has not requested public
+visibility. Do not publish publicly without user authorization.
+
+No repository package or installer was created in the Downloads workspace.
+This handoff and the TXT are the current artifacts.
