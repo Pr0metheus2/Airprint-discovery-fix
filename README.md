@@ -222,19 +222,7 @@ network details, original attempts, complete DietPi commands, and successful
 printing confirmation. Its handoff section reflects the repository task
 status at the time it was written.
 
-## Publish with GitHub Desktop
-
-1. Put this repository in `C:\MEGA\GitHub\Airprint_discovery_fix`, preserving
-   the hidden `.git` folder. Keep any pre-existing guide until copies have
-   been compared.
-2. In GitHub Desktop choose **File -> Add local repository**, then select
-   that folder.
-3. Choose **Publish repository**, use `Airprint_discovery_fix` as the name,
-   and keep **Keep this code private** checked.
-4. Publish, then use **View on GitHub** to confirm the files are present.
-
-The guide contains local network addresses and device identifiers. This
-repository is intended to be private unless its owner chooses otherwise.
+The guide contains local network addresses and device identifiers.
 
 ## References
 
