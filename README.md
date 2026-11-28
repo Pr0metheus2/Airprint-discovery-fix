@@ -90,7 +90,7 @@ restore it after a reinstall or reproduce the configuration.
 
    Select Avahi-Daemon, choose Install, wait for installation, then exit.
    DietPi-Software handles starting Avahi and configuring it to start at boot.
-   The owner rebooted DietPi and confirmed that Avahi was still running.
+   DietPi was rebooted and confirmed that Avahi was still running.
    On other distributions, use the installation commands above instead.
 
 3. Create the directory and advertisement. Paste this complete block into
