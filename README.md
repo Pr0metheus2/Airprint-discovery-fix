@@ -1,6 +1,7 @@
-# Samsung M2875ND AirPrint discovery fix
+# Samsung M2875ND AirPrint discovery fix for iOS
 
-Restore iPhone discovery of a wired Samsung M2875ND by publishing a valid
+Restore AirPrint discovery on iOS (tested on an iPhone 17 Pro) for a wired
+Samsung M2875ND by publishing a valid
 AirPrint announcement from an existing Linux host. DietPi was used for the
 tested setup. Discovery and actual
 iPhone printing were confirmed working on 28 November 2026.
@@ -88,6 +89,8 @@ restore it after a reinstall or reproduce the configuration.
    ```
 
    Select Avahi-Daemon, choose Install, wait for installation, then exit.
+   DietPi-Software handles starting Avahi and configuring it to start at boot.
+   The owner rebooted DietPi and confirmed that Avahi was still running.
    On other distributions, use the installation commands above instead.
 
 3. Create the directory and advertisement. Paste this complete block into
@@ -124,7 +127,24 @@ restore it after a reinstall or reproduce the configuration.
    When installing onto an existing system, preserve a copy of that service
    file first if it already contains a configuration you need to retain.
 
-4. Enable Avahi at boot and load the service:
+4. **DietPi installed via DietPi-Software:** no manual enable/start step is
+   needed. Avahi is already running and starts automatically after reboot.
+   It normally detects new service files automatically. Optionally check:
+
+   ```sh
+   systemctl is-active avahi-daemon
+   ```
+
+   Expected output: `active`. If the new announcement does not appear, ask
+   the running daemon to reread its service files:
+
+   ```sh
+   avahi-daemon --reload
+   ```
+
+   **Other distributions using systemd:** after creating the XML file,
+   use these commands if installation has not already enabled and started
+   Avahi, or if you need to ensure the new configuration is loaded:
 
    ```sh
    systemctl enable --now avahi-daemon
@@ -132,7 +152,7 @@ restore it after a reinstall or reproduce the configuration.
    systemctl is-active avahi-daemon
    ```
 
-   Expected final output: `active`.
+   Use the distribution's equivalent service commands on non-systemd systems.
 
 5. Keep **mDNS and AirPrint enabled on the printer**. Keep DietPi running.
 
@@ -193,6 +213,7 @@ Leave Avahi installed if other services depend on it. The unused original
 Avahi is free, and the existing always-on DietPi hardware is reused. Extra
 resource and electricity use should be negligible, though not measured.
 No CUPS server, document relay, or printer driver is required for this setup.
+Automatic Avahi startup on the tested DietPi was confirmed after reboot.
 
 ## Full record
 
@@ -225,3 +246,5 @@ repository is intended to be private unless its owner chooses otherwise.
 
 - [Debian avahi-daemon package](https://packages.debian.org/stable/avahi-daemon)
 - [Fedora avahi package](https://packages.fedoraproject.org/pkgs/avahi/avahi/)
+
+- [Avahi daemon reload documentation](https://github.com/avahi/avahi/blob/master/man/avahi-daemon.8.xml.in)

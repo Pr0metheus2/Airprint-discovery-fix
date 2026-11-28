@@ -1,9 +1,13 @@
-Samsung M2875ND AirPrint discovery fix
+Samsung M2875ND AirPrint discovery fix for iOS
 ====================================
 Date: 2026-11-28
 
 RESULT
 ------
+This fix addresses AirPrint discovery and printing on iOS, tested with an
+iPhone 17 Pro. Android behavior after the fix has not been verified.
+The owner also rebooted DietPi and confirmed Avahi was still running.
+
 After configuring Avahi on the existing DietPi machine, the user
 confirmed that the printer now appears on the iPhone.
 User subsequently confirmed successful printing from the iPhone: "Print done, perfect!"
@@ -70,7 +74,9 @@ dietpi-software
 
 Select Avahi-Daemon from the software list, confirm the selection, choose
 Install, and let installation finish. Exit DietPi-Software back to the shell.
-If Avahi-Daemon is already installed, skip this step.
+If Avahi-Daemon is already installed, skip this step. DietPi-Software handles
+starting Avahi and configuring startup at boot. No manual enable/start
+commands are needed on DietPi when installed through this tool.
 
 3. CREATE THE PRINTER ADVERTISEMENT FILE
 --------------------------------------
@@ -108,19 +114,35 @@ Do not substitute samsung-airprint.local: that alias did not resolve during
 our tests and caused the iPhone to show "printing" without printing paper.
 No entry in /etc/avahi/hosts is needed for this final configuration.
 
-4. ENABLE AVAHI AT BOOT AND LOAD THE CONFIGURATION
--------------------------------------------------
-Run these three commands in the DietPi terminal:
+4. SERVICE STARTUP: DIETPI VERSUS OTHER DISTRIBUTIONS
+---------------------------------------------------
+DIETPI (installed using dietpi-software):
+No manual enable/start step is required. DietPi-Software already starts
+Avahi and configures startup at boot. The owner rebooted DietPi and confirmed
+the service was running afterward. New service files are normally detected
+automatically by the running daemon.
+
+Optional check on DietPi:
+systemctl is-active avahi-daemon
+
+Expected output: active
+
+If the new announcement does not appear, reload the service files:
+avahi-daemon --reload
+
+OTHER LINUX DISTRIBUTIONS USING SYSTEMD:
+After creating the XML file, the following commands are useful if the
+package installation did not already enable/start Avahi, or to ensure the
+new configuration is loaded:
 
 systemctl enable --now avahi-daemon
 systemctl restart avahi-daemon
 systemctl is-active avahi-daemon
 
-The last command must print:
-active
+The last command should print: active
+On non-systemd distributions, use the equivalent service manager commands.
 
-If it does not, inspect the errors with:
-
+For troubleshooting on systemd systems:
 systemctl status avahi-daemon --no-pager
 journalctl -u avahi-daemon -n 50 --no-pager
 
