@@ -1,7 +1,8 @@
 # Samsung M2875ND AirPrint discovery fix
 
 Restore iPhone discovery of a wired Samsung M2875ND by publishing a valid
-AirPrint announcement from an existing DietPi host. Discovery and actual
+AirPrint announcement from an existing Linux host. DietPi was used for the
+tested setup. Discovery and actual
 iPhone printing were confirmed working on 28 November 2026.
 
 ## What failed
@@ -25,7 +26,7 @@ this workaround has not yet been tested.
 | Samsung M2875ND | Ethernet, `192.168.2.5` |
 | Printer hostname | `SEC84251901E391.local` |
 | Printer firmware | `V3.00.01.38`, January 2017; latest available per owner |
-| DietPi / Pi-hole | `192.168.2.250` |
+| DietPi | `192.168.2.250` |
 | Router | Ubiquiti UDM-Pro, `192.168.2.1` |
 | iPhone 17 Pro | Wi-Fi, `192.168.2.171/24` |
 | Published printer name | **Samsung M2875ND AirPrint** |
@@ -34,7 +35,38 @@ The iPhone and printer are on the same subnet. An inter-VLAN mDNS proxy is
 not needed for this setup. The Avahi configuration is specific to this
 printer's verified capabilities and hostname.
 
-## Install on DietPi
+## Other Linux distributions
+
+DietPi is not required. This approach can be used on any Linux distribution
+that supports Avahi service publishing. Only DietPi was tested in this setup.
+
+`dietpi-software` is a DietPi-specific tool; it is not present on other
+Linux distributions. Install Avahi using your distribution's package manager
+instead. For example, run the appropriate commands **as root**:
+
+Debian, Ubuntu, or Raspberry Pi OS:
+
+```sh
+apt update
+apt install avahi-daemon
+```
+
+Fedora:
+
+```sh
+dnf install avahi
+```
+
+For other distributions, use their package manager to install the Avahi
+daemon. Then continue with step 3 below: create the same service XML file.
+Use the actual address/account of your Linux host when connecting by SSH;
+`192.168.2.250` is the address of the tested DietPi only.
+
+The `systemctl` commands below assume systemd. On distributions using a
+different init system, use that distribution's service manager to start,
+restart, and enable Avahi at boot. The Avahi service XML is unchanged.
+
+## Install on DietPi (tested setup)
 
 The fix is already running on the tested DietPi. These steps document how to
 restore it after a reinstall or reproduce the configuration.
@@ -49,13 +81,14 @@ restore it after a reinstall or reproduce the configuration.
    using a non-root administrator account, run `sudo -i` for a root shell.
    All following commands run on **DietPi/Linux as root**.
 
-2. Install **Avahi-Daemon** through DietPi-Software if not already installed:
+2. On DietPi, install **Avahi-Daemon** through DietPi-Software if not already installed:
 
    ```sh
    dietpi-software
    ```
 
    Select Avahi-Daemon, choose Install, wait for installation, then exit.
+   On other distributions, use the installation commands above instead.
 
 3. Create the directory and advertisement. Paste this complete block into
    the DietPi terminal, including the final `EOF` line:
@@ -102,7 +135,6 @@ restore it after a reinstall or reproduce the configuration.
    Expected final output: `active`.
 
 5. Keep **mDNS and AirPrint enabled on the printer**. Keep DietPi running.
-   Pi-hole DNS settings do not need to change.
 
 6. On iPhone, cancel any stuck job in Print Center. Toggle Wi-Fi off/on if
    necessary, then choose **Samsung M2875ND AirPrint** and print one page.
@@ -190,3 +222,6 @@ repository is intended to be private unless its owner chooses otherwise.
 - [Avahi service-file documentation](https://github.com/avahi/avahi/blob/master/man/avahi.service.5.xml.in)
 - [UniFi mDNS proxy](https://help.ui.com/hc/en-us/articles/12648701398807-UniFi-Gateway-Multicast-DNS-mDNS-Proxy)
 - [UniFi multicast settings](https://help.ui.com/hc/en-us/articles/27384925962647-Managing-Broadcast-Traffic-with-UniFi)
+
+- [Debian avahi-daemon package](https://packages.debian.org/stable/avahi-daemon)
+- [Fedora avahi package](https://packages.fedoraproject.org/pkgs/avahi/avahi/)

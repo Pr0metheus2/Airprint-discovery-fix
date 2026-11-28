@@ -4,7 +4,7 @@ Date: 2026-11-28
 
 RESULT
 ------
-After configuring Avahi on the existing DietPi/Pi-hole machine, the user
+After configuring Avahi on the existing DietPi machine, the user
 confirmed that the printer now appears on the iPhone.
 User subsequently confirmed successful printing from the iPhone: "Print done, perfect!"
 Android discovery and printing after this fix have not yet been checked.
@@ -15,6 +15,37 @@ This is the final setup that successfully printed from the iPhone.
 It is already installed and working. Use this procedure to restore it after
 reinstalling DietPi, or to reproduce the configuration. No need to run it
 again on the working system.
+
+
+OTHER LINUX DISTRIBUTIONS (DIETPI IS NOT REQUIRED)
+------------------------------------------------
+This workaround can be used on any Linux distribution that supports Avahi
+service publishing. DietPi is only the distribution used in the tested setup;
+other distributions have not been tested here.
+
+The dietpi-software command is specific to DietPi and is not present on other
+Linux distributions. Instead of running dietpi-software, install the Avahi
+daemon through your distribution's package manager. Run as root:
+
+Debian, Ubuntu, Raspberry Pi OS:
+apt update
+apt install avahi-daemon
+
+Fedora:
+dnf install avahi
+
+For other distributions, install the Avahi daemon using their package manager.
+Then proceed to step 3 below and create the same service XML file.
+Use your Linux machine's actual IP address and login account in step 1;
+192.168.2.250 is only the address used for the tested DietPi machine.
+
+The systemctl commands in this guide assume systemd. If your distribution
+uses another init system, use its service manager to start/restart Avahi and
+enable it at boot. The Avahi XML configuration remains the same.
+
+Package references:
+https://packages.debian.org/stable/avahi-daemon
+https://packages.fedoraproject.org/pkgs/avahi/avahi/
 
 1. OPEN THE DIETPI TERMINAL
 --------------------------
@@ -31,7 +62,7 @@ If you normally use a different account, connect with that account and run
 ALL commands below run inside the LINUX/DIETPI SSH session as ROOT,
 not in the local Windows PowerShell terminal.
 
-2. INSTALL AVAHI USING DIETPI-SOFTWARE
+2. INSTALL AVAHI (DIETPI-SPECIFIC METHOD)
 ------------------------------------
 In the DietPi terminal, run:
 
@@ -99,7 +130,6 @@ Open http://192.168.2.5/ and keep BOTH AirPrint and mDNS enabled.
 The printer supplies its hostname and actual printing service. DietPi
 supplies a valid, separate AirPrint discovery announcement.
 Keep the printer at 192.168.2.5 using its fixed IP or a DHCP reservation.
-Pi-hole DNS settings do not need to change.
 
 6. PRINT FROM THE IPHONE
 -----------------------
@@ -189,7 +219,7 @@ iPhone: iPhone 17 Pro, connected by Wi-Fi
 iPhone IP: 192.168.2.171
 iPhone subnet mask: 255.255.255.0
 Diagnostic Windows PC IP: 192.168.2.59
-Existing DietPi/Pi-hole host: 192.168.2.250
+Existing DietPi host: 192.168.2.250
 
 The iPhone and printer are on the same IPv4 subnet. Safari on the iPhone
 could open the printer's web interface even when printer discovery failed.
@@ -294,7 +324,7 @@ The COMPLETE commands, including creation of the XML file, are in the
 "DIETPI / LINUX: COMPLETE SETUP FROM SCRATCH" section near the top.
 
 Final working configuration:
-  DietPi/Pi-hole: 192.168.2.250
+  DietPi: 192.168.2.250
   Software: Avahi-Daemon, installed through DietPi-Software
   File: /etc/avahi/services/samsung-airprint.service
   Published name: Samsung M2875ND AirPrint
@@ -335,7 +365,6 @@ OPERATION, COST, AND MAINTENANCE
 - Avahi is free; no subscription is required.
 - Existing always-on DietPi hardware is reused.
 - Additional CPU/RAM and electricity demand should be negligible; not measured.
-- Pi-hole DNS configuration was not changed by the supplied commands.
 - Avahi is enabled to start automatically after reboot.
 - Keep DietPi running for discovery of this corrected service.
 - Keep the printer at 192.168.2.5, using a fixed address or DHCP reservation.
@@ -400,7 +429,7 @@ Suggested repository contents:
 - README.md: clear problem/solution, DietPi steps, confirmed result.
 - samsung-airprint.service: final working XML extracted from this TXT.
 - Optional install script: preserve existing configuration, install this
-  service, enable/restart Avahi; avoid changing Pi-hole or unrelated services.
+  service, enable/restart Avahi; avoid changing unrelated services.
 
 Final working service target is SEC84251901E391.local, NOT the nonresolving
 samsung-airprint.local alias. Keep printer mDNS and AirPrint enabled.
