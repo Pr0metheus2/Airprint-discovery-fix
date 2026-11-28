@@ -4,7 +4,7 @@ Restore AirPrint discovery on iOS (tested on an iPhone 17 Pro) for a wired
 Samsung M2875ND by publishing a valid
 AirPrint announcement from an existing Linux host. DietPi was used for the
 tested setup. Discovery and actual
-iPhone printing were confirmed working on 28 November 2026.
+iPhone printing were confirmed working after this fix.
 
 ## What failed
 
