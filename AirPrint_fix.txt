@@ -5,13 +5,13 @@ Date: 2026-11-28
 RESULT
 ------
 This fix addresses AirPrint discovery and printing on iOS, tested with an
-iPhone 17 Pro. Android behavior after the fix has not been verified.
+iPhone 17 Pro. Android discovery and printing were also tested and confirmed working after the fix.
 The owner also rebooted DietPi and confirmed Avahi was still running.
 
 After configuring Avahi on the existing DietPi machine, the user
 confirmed that the printer now appears on the iPhone.
 User subsequently confirmed successful printing from the iPhone: "Print done, perfect!"
-Android discovery and printing after this fix have not yet been checked.
+The user also confirmed successful Android discovery and printing after this fix.
 
 DIETPI / LINUX: COMPLETE SETUP FROM SCRATCH
 =========================================
@@ -380,7 +380,7 @@ User then confirmed: "I see printer on my iPhone now."
 Final practical test:
   User confirmed successful printing from the iPhone after the hostname
   correction documented near the top of this file.
-  Android discovery/printing remains unverified.
+  The user also tested Android discovery and printing and confirmed both worked after this fix.
 
 OPERATION, COST, AND MAINTENANCE
 ------------------------------
