@@ -174,8 +174,7 @@ If the printer hostname changes, update `<host-name>` and restart Avahi.
 
 Screenshots showed multicast filtering, multicast suppression, proxy ARP,
 and client device isolation disabled. Enabling UniFi Multicast to Unicast
-did not restore discovery. The owner subsequently said they would turn it
-back off; the final setting was not independently verified.
+did not restore discovery.
 
 These checks did not prove that every network factor was excluded, but
 printing succeeded after the corrected discovery advertisement and hostname
